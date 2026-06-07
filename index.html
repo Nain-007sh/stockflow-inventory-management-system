@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockFlow — Inventory Management</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts: Syne + DM Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet" />
+  <!-- Custom CSS -->
+  <link href="css/style.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════
+       NAVBAR
+  ═══════════════════════════════════════════════ -->
+  <nav class="navbar navbar-expand-lg sticky-top" id="mainNavbar" aria-label="Main navigation">
+    <div class="container-fluid px-4">
+
+      <!-- Brand -->
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+        <div class="brand-icon" aria-hidden="true">
+          <i class="bi bi-box-seam-fill"></i>
+        </div>
+        <span class="brand-name">Stock<span class="brand-accent">Flow</span></span>
+      </a>
+
+      <!-- Mobile Toggle -->
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+              data-bs-target="#navbarContent" aria-controls="navbarContent"
+              aria-expanded="false" aria-label="Toggle navigation">
+        <i class="bi bi-list"></i>
+      </button>
+
+      <!-- Nav Links -->
+      <div class="collapse navbar-collapse" id="navbarContent">
+        <ul class="navbar-nav me-auto ms-3 gap-1">
+          <li class="nav-item">
+            <a class="nav-link active" href="#" aria-current="page">
+              <i class="bi bi-speedometer2 me-1"></i>Dashboard
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#productFormSection">
+              <i class="bi bi-plus-circle me-1"></i>Add Product
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#inventorySection">
+              <i class="bi bi-table me-1"></i>Inventory
+            </a>
+          </li>
+        </ul>
+
+        <!-- Right Side -->
+        <div class="d-flex align-items-center gap-3">
+          <!-- Export CSV Button -->
+          <button class="btn btn-outline-export btn-sm" id="exportCsvBtn" title="Export to CSV">
+            <i class="bi bi-download me-1"></i>Export CSV
+          </button>
+          <!-- Dark Mode Toggle -->
+          <button class="btn btn-icon" id="themeToggleBtn" title="Toggle dark mode" aria-label="Toggle dark mode">
+            <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+          </button>
+          <!-- Notification badge -->
+          <div class="nav-alert-wrap position-relative" title="Low stock alerts">
+            <button class="btn btn-icon" aria-label="Stock alerts">
+              <i class="bi bi-bell-fill"></i>
+            </button>
+            <span class="nav-badge" id="navLowStockBadge" style="display:none;">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════
+       PAGE WRAPPER
+  ═══════════════════════════════════════════════ -->
+  <main class="page-wrapper">
+    <div class="container-fluid px-4 py-4">
+
+      <!-- Page Header -->
+      <div class="page-header mb-4">
+        <div>
+          <h1 class="page-title">Inventory Dashboard</h1>
+          <p class="page-subtitle">Manage and monitor your product stock in real time.</p>
+        </div>
+        <div class="header-date" id="headerDate" aria-live="polite"></div>
+      </div>
+
+      <!-- ─────────────────────────────────────────
+           TOAST NOTIFICATION
+      ───────────────────────────────────────── -->
+      <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:1100;" aria-live="polite" aria-atomic="true">
+        <div id="appToast" class="toast align-items-center border-0" role="alert">
+          <div class="d-flex">
+            <div class="toast-body" id="toastMessage"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────────────
+           STAT CARDS
+      ───────────────────────────────────────── -->
+      <section class="stats-grid mb-5" aria-label="Inventory statistics">
+
+        <div class="stat-card stat-card--total" tabindex="0">
+          <div class="stat-card__body">
+            <div class="stat-card__info">
+              <span class="stat-card__label">Total Products</span>
+              <span class="stat-card__value" id="statTotal">0</span>
+              <span class="stat-card__sub">All SKUs tracked</span>
+            </div>
+            <div class="stat-card__icon" aria-hidden="true">
+              <i class="bi bi-archive-fill"></i>
+            </div>
+          </div>
+          <div class="stat-card__bar"></div>
+        </div>
+
+        <div class="stat-card stat-card--instock" tabindex="0">
+          <div class="stat-card__body">
+            <div class="stat-card__info">
+              <span class="stat-card__label">In Stock</span>
+              <span class="stat-card__value" id="statInStock">0</span>
+              <span class="stat-card__sub">Qty &gt; 10 units</span>
+            </div>
+            <div class="stat-card__icon" aria-hidden="true">
+              <i class="bi bi-check-circle-fill"></i>
+            </div>
+          </div>
+          <div class="stat-card__bar"></div>
+        </div>
+
+        <div class="stat-card stat-card--lowstock" tabindex="0">
+          <div class="stat-card__body">
+            <div class="stat-card__info">
+              <span class="stat-card__label">Low Stock</span>
+              <span class="stat-card__value" id="statLowStock">0</span>
+              <span class="stat-card__sub">Qty 1 – 10 units</span>
+            </div>
+            <div class="stat-card__icon" aria-hidden="true">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+          </div>
+          <div class="stat-card__bar"></div>
+        </div>
+
+        <div class="stat-card stat-card--outofstock" tabindex="0">
+          <div class="stat-card__body">
+            <div class="stat-card__info">
+              <span class="stat-card__label">Out of Stock</span>
+              <span class="stat-card__value" id="statOutOfStock">0</span>
+              <span class="stat-card__sub">Qty = 0 units</span>
+            </div>
+            <div class="stat-card__icon" aria-hidden="true">
+              <i class="bi bi-x-circle-fill"></i>
+            </div>
+          </div>
+          <div class="stat-card__bar"></div>
+        </div>
+
+      </section>
+
+      <!-- ─────────────────────────────────────────
+           ADD PRODUCT FORM
+      ───────────────────────────────────────── -->
+      <section class="content-card mb-5" id="productFormSection" aria-labelledby="formHeading">
+        <div class="content-card__header">
+          <div class="content-card__title-wrap">
+            <i class="bi bi-plus-square-fill content-card__icon" aria-hidden="true"></i>
+            <h2 class="content-card__title" id="formHeading">Add New Product</h2>
+          </div>
+          <span class="content-card__badge">Form</span>
+        </div>
+
+        <div class="content-card__body">
+          <form id="productForm" novalidate aria-label="Add product form">
+            <div class="row g-3">
+
+              <!-- Product Name -->
+              <div class="col-12 col-md-6 col-xl-3">
+                <label for="productName" class="form-label">Product Name <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-tag-fill"></i></span>
+                  <input type="text" class="form-control" id="productName"
+                         placeholder="e.g. Wireless Headphones"
+                         aria-required="true" autocomplete="off" maxlength="80" />
+                </div>
+                <div class="invalid-feedback" id="nameError" role="alert"></div>
+              </div>
+
+              <!-- Category -->
+              <div class="col-12 col-md-6 col-xl-3">
+                <label for="productCategory" class="form-label">Category <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-grid-fill"></i></span>
+                  <select class="form-select" id="productCategory" aria-required="true">
+                    <option value="" disabled selected>Select category</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Grocery">Grocery</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="invalid-feedback" id="categoryError" role="alert"></div>
+              </div>
+
+              <!-- Price -->
+              <div class="col-12 col-md-6 col-xl-3">
+                <label for="productPrice" class="form-label">Price (PKR) <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-currency-dollar"></i></span>
+                  <input type="number" class="form-control" id="productPrice"
+                         placeholder="0.00" min="0.01" step="0.01"
+                         aria-required="true" />
+                </div>
+                <div class="invalid-feedback" id="priceError" role="alert"></div>
+              </div>
+
+              <!-- Quantity -->
+              <div class="col-12 col-md-6 col-xl-3">
+                <label for="productQuantity" class="form-label">Quantity <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+                  <input type="number" class="form-control" id="productQuantity"
+                         placeholder="0" min="0" step="1"
+                         aria-required="true" />
+                </div>
+                <div class="invalid-feedback" id="quantityError" role="alert"></div>
+              </div>
+
+            </div><!-- /row -->
+
+            <!-- Form Actions -->
+            <div class="form-actions mt-4">
+              <button type="submit" class="btn btn-primary-custom" id="submitBtn">
+                <i class="bi bi-plus-circle-fill me-2" aria-hidden="true"></i>Add Product
+              </button>
+              <button type="button" class="btn btn-ghost" id="clearFormBtn">
+                <i class="bi bi-x-circle me-2" aria-hidden="true"></i>Clear
+              </button>
+            </div>
+
+          </form>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────
+           INVENTORY TABLE SECTION
+      ───────────────────────────────────────── -->
+      <section class="content-card" id="inventorySection" aria-labelledby="inventoryHeading">
+        <div class="content-card__header">
+          <div class="content-card__title-wrap">
+            <i class="bi bi-table content-card__icon" aria-hidden="true"></i>
+            <h2 class="content-card__title" id="inventoryHeading">Product Inventory</h2>
+          </div>
+          <span class="inventory-count-badge" id="inventoryCountBadge">0 items</span>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="search-bar-wrap">
+          <div class="search-input-wrap">
+            <i class="bi bi-search search-icon" aria-hidden="true"></i>
+            <input type="search" class="form-control search-input" id="searchInput"
+                   placeholder="Search by name or category…"
+                   aria-label="Search products" autocomplete="off" />
+            <button class="btn btn-clear-search" id="clearSearchBtn"
+                    title="Clear search" aria-label="Clear search" style="display:none;">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <!-- Category Filter -->
+          <select class="form-select filter-select" id="categoryFilter" aria-label="Filter by category">
+            <option value="">All Categories</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Clothing">Clothing</option>
+            <option value="Grocery">Grocery</option>
+            <option value="Accessories">Accessories</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <!-- Status Filter -->
+          <select class="form-select filter-select" id="statusFilter" aria-label="Filter by status">
+            <option value="">All Status</option>
+            <option value="In Stock">In Stock</option>
+            <option value="Low Stock">Low Stock</option>
+            <option value="Out of Stock">Out of Stock</option>
+          </select>
+
+          <!-- Sort -->
+          <select class="form-select filter-select" id="sortSelect" aria-label="Sort products">
+            <option value="id-asc">Sort: Newest</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+            <option value="price-asc">Price ↑</option>
+            <option value="price-desc">Price ↓</option>
+            <option value="qty-asc">Qty ↑</option>
+            <option value="qty-desc">Qty ↓</option>
+          </select>
+        </div>
+
+        <!-- Table Wrapper (scrollable on mobile) -->
+        <div class="table-responsive-wrap">
+          <table class="inventory-table" id="productTable" aria-label="Product inventory table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-id">#ID</th>
+                <th scope="col" class="col-name">Product Name</th>
+                <th scope="col" class="col-cat">Category</th>
+                <th scope="col" class="col-price">Price</th>
+                <th scope="col" class="col-qty">Quantity</th>
+                <th scope="col" class="col-status">Status</th>
+                <th scope="col" class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productTableBody">
+              <!-- Rows rendered by JS -->
+            </tbody>
+          </table>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="emptyState" style="display:none;" aria-live="polite">
+            <div class="empty-state__illustration" aria-hidden="true">
+              <i class="bi bi-inbox"></i>
+            </div>
+            <h3 class="empty-state__title">No Products Found</h3>
+            <p class="empty-state__desc" id="emptyStateDesc">
+              Your inventory is empty. Add your first product using the form above.
+            </p>
+            <button class="btn btn-primary-custom" onclick="document.getElementById('productName').focus()">
+              <i class="bi bi-plus-circle-fill me-2"></i>Add First Product
+            </button>
+          </div>
+        </div>
+
+        <!-- Table Footer -->
+        <div class="table-footer" id="tableFooter">
+          <span class="table-footer__info" id="tableInfo">Showing 0 of 0 products</span>
+        </div>
+
+      </section>
+    </div><!-- /container -->
+  </main>
+
+  <!-- ═══════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════ -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="container-fluid px-4">
+      <div class="site-footer__inner">
+        <span class="site-footer__brand">
+          <i class="bi bi-box-seam-fill me-1" aria-hidden="true"></i>
+          StockFlow
+        </span>
+        <span class="site-footer__copy">
+          © <span id="footerYear"></span> Inventory Management System. All data stored locally.
+        </span>
+        <span class="site-footer__version">v1.0.0</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════════
+       EDIT PRODUCT MODAL
+  ═══════════════════════════════════════════════ -->
+  <div class="modal fade" id="editModal" tabindex="-1"
+       aria-labelledby="editModalLabel" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content modal-custom">
+
+        <div class="modal-header modal-custom__header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="modal-icon modal-icon--edit" aria-hidden="true">
+              <i class="bi bi-pencil-square"></i>
+            </div>
+            <h3 class="modal-title" id="editModalLabel">Edit Product</h3>
+          </div>
+          <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Close">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="modal-body modal-custom__body">
+          <form id="editForm" novalidate aria-label="Edit product form">
+            <input type="hidden" id="editProductId" />
+
+            <div class="row g-3">
+              <!-- Name -->
+              <div class="col-12 col-md-6">
+                <label for="editName" class="form-label">Product Name <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-tag-fill"></i></span>
+                  <input type="text" class="form-control" id="editName"
+                         aria-required="true" maxlength="80" />
+                </div>
+                <div class="invalid-feedback" id="editNameError" role="alert"></div>
+              </div>
+
+              <!-- Category -->
+              <div class="col-12 col-md-6">
+                <label for="editCategory" class="form-label">Category <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-grid-fill"></i></span>
+                  <select class="form-select" id="editCategory" aria-required="true">
+                    <option value="Electronics">Electronics</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Grocery">Grocery</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="invalid-feedback" id="editCategoryError" role="alert"></div>
+              </div>
+
+              <!-- Price -->
+              <div class="col-12 col-md-6">
+                <label for="editPrice" class="form-label">Price (PKR) <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-currency-dollar"></i></span>
+                  <input type="number" class="form-control" id="editPrice"
+                         min="0.01" step="0.01" aria-required="true" />
+                </div>
+                <div class="invalid-feedback" id="editPriceError" role="alert"></div>
+              </div>
+
+              <!-- Quantity -->
+              <div class="col-12 col-md-6">
+                <label for="editQuantity" class="form-label">Quantity <span class="required-star" aria-hidden="true">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+                  <input type="number" class="form-control" id="editQuantity"
+                         min="0" step="1" aria-required="true" />
+                </div>
+                <div class="invalid-feedback" id="editQuantityError" role="alert"></div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+        <div class="modal-footer modal-custom__footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">
+            <i class="bi bi-x-circle me-1"></i>Cancel
+          </button>
+          <button type="button" class="btn btn-primary-custom" id="saveEditBtn">
+            <i class="bi bi-check-circle-fill me-2"></i>Save Changes
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       DELETE CONFIRMATION MODAL
+  ═══════════════════════════════════════════════ -->
+  <div class="modal fade" id="deleteModal" tabindex="-1"
+       aria-labelledby="deleteModalLabel" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content modal-custom modal-custom--danger">
+
+        <div class="modal-header modal-custom__header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="modal-icon modal-icon--danger" aria-hidden="true">
+              <i class="bi bi-trash3-fill"></i>
+            </div>
+            <h3 class="modal-title" id="deleteModalLabel">Delete Product</h3>
+          </div>
+          <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Close">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="modal-body modal-custom__body text-center py-4">
+          <p class="delete-confirm-text">
+            Are you sure you want to delete<br />
+            <strong id="deleteProductName" class="delete-product-name">"Product Name"</strong>?
+          </p>
+          <p class="delete-warning-text">
+            <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+            This action cannot be undone.
+          </p>
+        </div>
+
+        <div class="modal-footer modal-custom__footer justify-content-center gap-3">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">
+            <i class="bi bi-arrow-left me-1"></i>Keep It
+          </button>
+          <button type="button" class="btn btn-danger-custom" id="confirmDeleteBtn">
+            <i class="bi bi-trash3-fill me-2"></i>Delete
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- App JS -->
+  <script src="js/app.js"></script>
+</body>
+</html>
